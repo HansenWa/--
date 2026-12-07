@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>淡江大學樹木探險 - 秋冬生態篇</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 Google Fonts (Noto Sans TC & Inter) -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- 引入 FontAwesome 圖示庫 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Leaflet 與 OpenStreetMap 真實底圖 -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+    
+    <script src="js/tailwind.config.js"></script>
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body class="bg-autumn-bg text-stone-800 antialiased min-h-screen">
+
+    <!-- 響應式主容器：移除手機外框，在手機上滿版顯示，在電腦/平板上自動置中並適應寬度 -->
+    <div id="app-container" class="w-full min-h-screen bg-autumn-bg relative flex flex-col">
+
+        <!-- ==================== 1. 歡迎畫面 (Welcome View) ==================== -->
+        <section id="view-welcome" class="fixed inset-0 z-50 bg-gradient-to-b from-amber-900 via-orange-900 to-slate-900 text-white flex flex-col justify-between p-6 sm:p-10 transition-opacity duration-500 overflow-hidden">
+            <!-- 頂部裝飾標籤 -->
+            <div class="w-full max-w-2xl mx-auto flex justify-between items-center pt-2">
+                <span class="px-3 py-1 bg-white/15 backdrop-blur-md rounded-full text-xs tracking-wider text-amber-200 border border-amber-200/30">
+                    <i class="fa-solid fa-leaf mr-1"></i> 秋冬生態特別企劃
+                </span>
+                <div class="flex items-center gap-2">
+                    <span class="text-xs text-stone-300">TKU ET</span>
+                    <button type="button" onclick="openAboutModal()" aria-label="關於本專題" title="關於本專題" class="w-8 h-8 rounded-full border border-white/30 bg-white/10 text-white flex items-center justify-center hover:bg-white/20 transition">
+                        <i class="fa-solid fa-info text-xs"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 中央歡迎語區塊 -->
+            <div class="w-full max-w-lg mx-auto my-auto text-center space-y-6 py-8">
+                <div class="w-24 h-24 mx-auto bg-gradient-to-tr from-amber-500 to-red-600 rounded-3xl flex items-center justify-center shadow-lg shadow-amber-950/50 animate-float">
+                    <i class="fa-solid fa-tree text-5xl text-white"></i>
+                </div>
+                <div class="space-y-3 bg-white/10 backdrop-blur-md p-6 sm:p-8 rounded-3xl border border-white/20">
+                    <h1 class="text-3xl sm:text-4xl font-bold tracking-wide text-amber-100">淡江大學<br>樹木與花草探險</h1>
+                    <p class="text-sm sm:text-base text-stone-200 leading-relaxed">
+                        走進宮燈大道與書卷廣場，<br>
+                        探索微涼秋風與冬日暖陽下，<br>
+                        校園植物的葉色更迭與枯榮之美。
+                    </p>
+                </div>
+            </div>
+
+            <!-- 底部開始鍵 -->
+            <div class="w-full max-w-md mx-auto pb-4">
+                <button onclick="navigateTo('home')" class="w-full py-4 bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 active:scale-95 text-white font-bold text-lg rounded-2xl shadow-lg shadow-orange-950/50 transition-all flex items-center justify-center gap-2">
+                    <span>開始探險</span>
+                    <i class="fa-solid fa-arrow-right"></i>
+                </button>
+            </div>
+        </section>
+
+        <!-- ==================== 主應用程式內容區 (含響應式導覽列) ==================== -->
+        <div id="main-shell" class="flex-1 flex flex-col min-h-screen hidden">
+            
+            <!-- 頂部標題列 (桌機版整合導覽連結，手機版維持簡潔標題) -->
+            <header class="sticky top-0 bg-autumn-bg/95 backdrop-blur-md z-20 border-b border-amber-900/10">
+                <div class="max-w-4xl mx-auto px-4 sm:px-6 py-3.5 flex justify-between items-center">
+                    <div>
+                        <h2 class="text-lg sm:text-xl font-bold text-amber-950 flex items-center gap-2">
+                            <i class="fa-brands fa-canadian-maple-leaf text-autumn-maple"></i>
+                            <span id="header-title">淡江大學樹木探險</span>
+                        </h2>
+                        <p class="text-[11px] sm:text-xs text-stone-500">秋冬季節植物變化觀察指南</p>
+                    </div>
+
+                    <!-- 桌機版頂部導覽選單 -->
+                    <div class="hidden md:flex items-center gap-2">
+                        <button onclick="navigateTo('home')" id="top-nav-home" class="top-nav-btn px-3.5 py-2 rounded-xl text-sm font-bold text-autumn-maple bg-amber-100/70 transition">
+                            <i class="fa-solid fa-house mr-1.5"></i>首頁
+                        </button>
+                        <button onclick="navigateTo('campus-all')" id="top-nav-map" class="top-nav-btn px-3.5 py-2 rounded-xl text-sm font-bold text-stone-600 hover:bg-amber-100/50 transition">
+                            <i class="fa-solid fa-location-dot mr-1.5"></i>校園地圖
+                        </button>
+                        <button onclick="navigateTo('detail')" id="top-nav-guide" class="top-nav-btn px-3.5 py-2 rounded-xl text-sm font-bold text-stone-600 hover:bg-amber-100/50 transition">
+                            <i class="fa-solid fa-book-open mr-1.5"></i>秋冬圖鑑
+                        </button>
+                        <button onclick="startQuiz()" id="top-nav-quiz" class="top-nav-btn px-3.5 py-2 rounded-xl text-sm font-bold text-stone-600 hover:bg-amber-100/50 transition">
+                            <i class="fa-solid fa-compass mr-1.5"></i>生態測驗
+                        </button>
+                        <button onclick="navigateTo('observations')" id="top-nav-observations" class="top-nav-btn px-3.5 py-2 rounded-xl text-sm font-bold text-stone-600 hover:bg-amber-100/50 transition">
+                            <i class="fa-solid fa-book-open mr-1.5"></i>觀察紀錄
+                        </button>
+                    </div>
+
+                    <button onclick="navigateTo('welcome')" class="w-9 h-9 rounded-full bg-amber-100 text-amber-900 flex items-center justify-center text-sm hover:bg-amber-200 transition" title="返回歡迎頁">
+                        <i class="fa-solid fa-door-open"></i>
+                    </button>
+                </div>
+            </header>
+
+            <!-- 動態視圖容器 (在電腦上置中並限制最大閱讀寬度，手機上滿版) -->
+            <main class="flex-1 w-full max-w-3xl mx-auto pb-24 md:pb-12">
+
+                <!-- ==================== 2. 首頁瀏覽視圖 (Home View) ==================== -->
+                <div id="view-home" class="p-4 sm:p-6 space-y-5">
+                    <section class="relative overflow-hidden rounded-[24px] bg-[#fffaf0] px-5 py-6 sm:px-8 sm:py-8 text-[#30312d] border border-[#e8dcc8]">
+                        <div class="relative z-10 max-w-xl">
+                            <p class="text-xs font-bold tracking-[0.18em] text-[#a94c35]">TKU AUTUMN & WINTER</p>
+                            <h1 class="mt-2 text-2xl sm:text-3xl font-bold leading-tight">在淡江，遇見季節的變化</h1>
+                            <p class="mt-3 max-w-md text-sm leading-7 text-[#69685f]">從葉形、花苞到落葉與果實，沿著校園標記，認識身邊的植物。</p>
+                        </div>
+                        <div class="absolute -right-10 -top-12 h-44 w-44 rounded-full border border-white/10"></div>
+                        <div class="absolute -right-2 -bottom-16 h-40 w-40 rounded-full border border-white/10"></div>
+                    </section>
+                    <div class="space-y-3">
+                        <div class="px-1">
+                            <div>
+                                <span class="text-xs font-bold text-amber-900/70">選擇植物種類</span>
+                                <p class="mt-0.5 text-[11px] text-stone-500">點選照片查看植物辨識與秋冬觀察</p>
+                            </div>
+                        </div>
+                        <div id="tree-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
+                            <!-- 由 JS 動態生成植物照片卡片 -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ==================== 3. 樹木詳情與秋冬變化視圖 (Detail View) ==================== -->
+                <div id="view-detail" class="p-5 space-y-5 hidden">
+                    <!-- 返回與樹木名稱標題 -->
+                    <div class="flex items-center gap-3">
+                        <button onclick="navigateTo('home')" class="w-10 h-10 rounded-xl bg-white border border-amber-900/10 flex items-center justify-center text-amber-900 shadow-sm active:scale-95">
+                            <i class="fa-solid fa-chevron-left"></i>
+                        </button>
+                        <div class="flex-1 bg-white px-4 py-2.5 rounded-xl border border-amber-900/10 shadow-sm flex justify-between items-center">
+                            <div>
+                                <h3 id="detail-name" class="font-bold text-lg text-amber-950">樹木名稱</h3>
+                                <p id="detail-scientific" class="text-xs text-stone-400 italic">Scientific Name</p>
+                            </div>
+                            <span id="detail-category" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-amber-100 text-amber-800">喬木</span>
+                        </div>
+                    </div>
+
+                    <!-- 樹木位置圖 (對應設計圖: 樹木位置圖 + Google Map 導航) -->
+                    <div class="bg-white p-4 rounded-3xl border border-amber-900/10 shadow-sm space-y-3">
+                        <div class="flex justify-between items-center">
+                            <span class="text-sm font-bold text-stone-700 flex items-center gap-1.5">
+                                <i class="fa-solid fa-location-dot text-autumn-maple"></i> 拍攝位置與校園地圖
+                            </span>
+                            <a id="detail-gmap-link" href="#" target="_blank" class="text-xs text-amber-700 hover:underline flex items-center gap-1">
+                                <span>開啟 Google 地圖</span>
+                                <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
+                            </a>
+                        </div>
+                        
+                        <div class="relative">
+                            <div id="campus-map-box" class="relative w-full h-52 sm:h-60 bg-stone-100 rounded-2xl overflow-hidden border border-stone-200" aria-label="目前植物校園位置">
+                                <p class="p-4 text-xs text-stone-500">地圖載入中…</p>
+                            </div>
+                            <button type="button" onclick="openDetailMapModal()" class="absolute right-2 top-2 z-[1000] rounded-lg bg-white/95 px-2.5 py-2 text-xs font-bold text-amber-900 shadow hover:bg-white" aria-label="放大校園地圖" title="放大地圖">
+                                <i class="fa-solid fa-expand"></i>
+                                <span class="sr-only">放大地圖</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 秋冬雙季變化對比圖 (對應需求: 改為秋天與冬天的樹木及花草變化，點擊跳出差異字卡) -->
+                    <div class="space-y-2.5">
+                        <div class="flex justify-between items-end">
+                            <span class="text-sm font-bold text-stone-700 flex items-center gap-1.5">
+                                <i class="fa-solid fa-temperature-low text-autumn-winter"></i> 秋冬物候變化觀察
+                            </span>
+                            <span class="text-[11px] text-autumn-maple font-medium animate-pulse">
+                                <i class="fa-solid fa-hand-pointer mr-1"></i>點擊卡片查看差異解析
+                            </span>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3">
+                            <!-- 秋季卡片 -->
+                            <button onclick="openSeasonModal('autumn')" class="group text-left bg-gradient-to-br from-amber-50 to-orange-100/80 p-3 rounded-2xl border-2 border-amber-300/60 hover:border-amber-500 transition-all shadow-sm active:scale-95 relative overflow-hidden">
+                                <div class="flex justify-between items-center mb-2">
+                                    <span class="px-2 py-0.5 bg-amber-600 text-white text-[10px] font-bold rounded-md">秋季 (9-11月)</span>
+                                    <i class="fa-solid fa-circle-info text-amber-700 group-hover:scale-110 transition"></i>
+                                </div>
+                                <div id="detail-autumn-visual" class="w-full aspect-[3/2] rounded-xl bg-white/80 mb-2 flex items-center justify-center overflow-hidden">
+                                    <!-- SVG 視覺圖 -->
+                                </div>
+                                <p id="detail-autumn-short" class="text-xs font-bold text-amber-950 truncate">葉色轉黃紅</p>
+                                <p class="text-[10px] text-amber-800/80 mt-0.5">點擊看葉色/開花差異 →</p>
+                            </button>
+
+                            <!-- 冬季卡片 -->
+                            <button onclick="openSeasonModal('winter')" class="group text-left bg-gradient-to-br from-slate-100 to-blue-100/70 p-3 rounded-2xl border-2 border-slate-300/80 hover:border-slate-500 transition-all shadow-sm active:scale-95 relative overflow-hidden">
+                                <div class="flex justify-between items-center mb-2">
+                                    <span class="px-2 py-0.5 bg-slate-700 text-white text-[10px] font-bold rounded-md">冬季 (12-2月)</span>
+                                    <i class="fa-solid fa-circle-info text-slate-700 group-hover:scale-110 transition"></i>
+                                </div>
+                                <div id="detail-winter-visual" class="w-full aspect-[3/2] rounded-xl bg-white/80 mb-2 flex items-center justify-center overflow-hidden">
+                                    <!-- SVG 視覺圖 -->
+                                </div>
+                                <p id="detail-winter-short" class="text-xs font-bold text-slate-900 truncate">落葉休眠期</p>
+                                <p class="text-[10px] text-slate-600 mt-0.5">點擊看結果/落葉差異 →</p>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 測驗按鈕 (對應設計圖底部: 測驗按鈕) -->
+                    <div class="pt-2">
+                        <button onclick="startQuiz()" class="w-full py-4 bg-gradient-to-r from-autumn-winter to-slate-800 hover:from-slate-700 hover:to-slate-900 text-white font-bold rounded-2xl shadow-md flex items-center justify-center gap-2 transition active:scale-95">
+                            <i class="fa-solid fa-clipboard-question text-amber-400"></i>
+                            <span>進入秋冬樹木小測驗</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- ==================== 4. 樹木測驗視圖 (Quiz View) ==================== -->
+                <div id="view-quiz" class="p-5 space-y-4 hidden">
+                    <!-- 頂部進度與標題 -->
+                    <div class="flex justify-between items-center bg-white px-4 py-3 rounded-2xl border border-amber-900/10 shadow-sm">
+                        <span class="font-bold text-amber-950 text-sm"><i class="fa-solid fa-pen-nib text-amber-600 mr-1.5"></i>秋冬生態隨堂測驗</span>
+                        <span id="quiz-progress" class="px-2.5 py-1 bg-amber-100 text-amber-900 text-xs font-bold rounded-lg">1 / 8</span>
+                    </div>
+
+                    <!-- 題目圖片與問題框 (對應設計圖: 樹木圖片 + 問題) -->
+                    <div class="bg-white p-4 rounded-3xl border border-amber-900/10 shadow-sm space-y-3">
+                        <div id="quiz-image-box" class="w-full h-36 rounded-2xl bg-amber-50 flex items-center justify-center overflow-hidden border border-amber-100">
+                            <!-- 題目 SVG 插畫 -->
+                        </div>
+                        <p id="quiz-question" class="font-bold text-stone-800 text-base leading-snug">
+                            題目載入中...
+                        </p>
+                    </div>
+
+                    <!-- 選擇按鈕區 (對應設計圖: 四個選項按鈕) -->
+                    <div id="quiz-options" class="space-y-2.5">
+                        <!-- 由 JS 動態生成選項 -->
+                    </div>
+
+                    <!-- 即時反饋與解析區 (對應設計圖: 按下按鈕後跳出正確或錯誤，皆出現正確解析) -->
+                    <div id="quiz-explanation-box" class="hidden p-4 rounded-2xl border transition-all space-y-1.5">
+                        <div id="quiz-feedback-badge" class="font-bold text-sm flex items-center gap-1.5"></div>
+                        <p id="quiz-explanation-text" class="text-xs leading-relaxed text-stone-700"></p>
+                    </div>
+
+                    <!-- 底部導覽按鈕 (對應設計圖: 上一題/下一題，最後一題只顯示「成績」按鈕) -->
+                    <div id="quiz-nav-buttons" class="pt-2 flex gap-3">
+                        <button id="btn-prev-q" onclick="prevQuestion()" class="flex-1 py-3.5 bg-stone-200 hover:bg-stone-300 text-stone-700 font-bold rounded-2xl transition active:scale-95">
+                            上一題
+                        </button>
+                        <button id="btn-next-q" onclick="nextQuestion()" class="flex-1 py-3.5 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-2xl shadow-sm transition active:scale-95">
+                            下一題
+                        </button>
+                        <button id="btn-finish-q" onclick="showResult()" class="hidden w-full py-3.5 bg-gradient-to-r from-autumn-maple to-red-700 text-white font-bold rounded-2xl shadow-md transition active:scale-95">
+                            <i class="fa-solid fa-award mr-1.5"></i>查看成績
+                        </button>
+                    </div>
+                </div>
+
+                <!-- ==================== 5. 測驗成績結算視圖 (Result View) ==================== -->
+                <div id="view-result" class="p-6 flex flex-col justify-center min-h-[70vh] hidden">
+                    <div class="bg-white p-6 sm:p-8 rounded-3xl border border-amber-900/10 shadow-md text-center space-y-5 my-auto max-w-lg mx-auto w-full">
+                        <div id="result-icon-box" class="w-20 h-20 mx-auto rounded-full bg-amber-100 text-amber-600 flex items-center justify-center text-4xl">
+                            <i class="fa-solid fa-trophy"></i>
+                        </div>
+                        
+                        <div>
+                            <p class="text-xs font-bold text-stone-400 uppercase tracking-widest">本次探險測驗成績</p>
+                            <div class="text-5xl font-extrabold text-amber-950 my-2">
+                                <span id="result-score">100</span><span class="text-xl font-bold text-stone-400 ml-1">分</span>
+                            </div>
+                            <p id="result-stats" class="text-xs text-stone-500">共 8 題，答對 8 題</p>
+                        </div>
+
+                        <!-- 鼓勵語框 (對應設計圖: 分數及對應的鼓勵語) -->
+                        <div class="p-4 bg-autumn-bg rounded-2xl border border-amber-200/70">
+                            <h4 id="result-title" class="font-bold text-amber-900 text-base mb-1">淡江秋冬植物大師！</h4>
+                            <p id="result-message" class="text-xs text-stone-600 leading-relaxed">
+                                太厲害了！你已經完全掌握淡江大學秋冬季樹木與花草的葉色與枯榮變化，快去校園實地走走吧！
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- 底部雙按鈕 (對應設計圖: 回首頁 / 再玩一次) -->
+                    <div class="space-y-3 pt-6 max-w-lg mx-auto w-full">
+                        <button onclick="navigateTo('home')" class="w-full py-3.5 bg-white border-2 border-amber-800 text-amber-900 hover:bg-amber-50 font-bold rounded-2xl transition active:scale-95">
+                            <i class="fa-solid fa-house mr-1.5"></i>回首頁探索樹木
+                        </button>
+                        <button onclick="startQuiz()" class="w-full py-3.5 bg-gradient-to-r from-amber-600 to-orange-700 text-white font-bold rounded-2xl shadow-md transition active:scale-95">
+                            <i class="fa-solid fa-rotate-right mr-1.5"></i>再玩一次測驗
+                        </button>
+                    </div>
+                </div>
+
+                <!-- ==================== 植物觀察紀錄視圖（新增功能，沿用原網站樣式） ==================== -->
+                <div id="view-observations" class="p-5 space-y-5 hidden">
+                    <div class="bg-white p-4 rounded-3xl border border-amber-900/10 shadow-sm space-y-2">
+                        <div class="flex items-center justify-between gap-3">
+                            <h3 class="font-bold text-amber-950 flex items-center gap-2">
+                                <i class="fa-solid fa-book-open text-autumn-maple"></i> 我的植物觀察紀錄
+                            </h3>
+                            <button type="button" id="observation-new" class="shrink-0 rounded-xl bg-amber-800 px-3 py-2 text-xs font-bold text-white hover:bg-amber-900 transition">
+                                <i class="fa-solid fa-plus mr-1"></i>新的記錄
+                            </button>
+                        </div>
+                        <p class="text-xs text-stone-500 leading-relaxed">記下你在校園觀察到的植物、外觀特徵與季節變化，照片和文字會保存在這台裝置的瀏覽器中。</p>
+                    </div>
+                    <form id="observation-form" class="hidden bg-white p-4 rounded-3xl border border-amber-900/10 shadow-sm space-y-3">
+                        <input type="hidden" id="observation-id">
+                        <div>
+                            <label for="observation-name" class="block text-xs font-bold text-stone-600 mb-1">植物名稱</label>
+                            <input id="observation-name" required maxlength="60" placeholder="例如：樟樹／不確定可填待辨識" class="w-full rounded-xl border border-amber-900/15 bg-stone-50 px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-amber-300">
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label for="observation-date" class="block text-xs font-bold text-stone-600 mb-1">觀察日期</label>
+                                <input id="observation-date" type="date" required class="w-full rounded-xl border border-amber-900/15 bg-stone-50 px-3 py-2.5 text-sm">
+                            </div>
+                            <div>
+                                <label for="observation-location" class="block text-xs font-bold text-stone-600 mb-1">觀察地點</label>
+                                <div class="flex gap-2">
+                                    <input id="observation-location" maxlength="100" placeholder="例如：宮燈大道" class="min-w-0 flex-1 rounded-xl border border-amber-900/15 bg-stone-50 px-3 py-2.5 text-sm">
+                                    <button type="button" id="observation-gps" class="shrink-0 rounded-xl border border-amber-800/20 bg-amber-50 px-3 text-amber-900 text-xs font-bold hover:bg-amber-100 transition" title="使用目前 GPS 位置">
+                                        <i class="fa-solid fa-location-crosshairs mr-1"></i>定位
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        <input type="hidden" id="observation-lat">
+                        <input type="hidden" id="observation-lon">
+                        <div class="space-y-1.5">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-bold text-stone-600">在地圖上選擇觀察位置</span>
+                                <span id="observation-coordinates" class="text-[10px] text-stone-400">尚未選擇座標</span>
+                            </div>
+                            <div id="observation-map" class="relative h-44 sm:h-52 w-full rounded-2xl border border-stone-200 overflow-hidden bg-stone-100" aria-label="觀察地點互動地圖"></div>
+                        </div>
+                        <div>
+                            <label for="observation-features" class="block text-xs font-bold text-stone-600 mb-1">外觀與觀察到的變化</label>
+                            <textarea id="observation-features" rows="3" maxlength="1000" placeholder="例如：葉片呈現深綠色，部分葉緣轉黃……" class="w-full rounded-xl border border-amber-900/15 bg-stone-50 px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-amber-300"></textarea>
+                        </div>
+                        <div>
+                            <label for="observation-photo" class="block text-xs font-bold text-stone-600 mb-1">植物照片（選填，可拍照）</label>
+                            <input id="observation-photo" type="file" accept="image/*" capture="environment" class="w-full text-xs text-stone-500">
+                            <img id="observation-preview" class="hidden mt-2 max-h-48 rounded-xl border border-amber-900/10 object-contain" alt="觀察照片預覽">
+                        </div>
+                        <div class="flex gap-2">
+                            <button type="submit" class="flex-1 rounded-xl bg-amber-800 px-4 py-3 text-sm font-bold text-white hover:bg-amber-900 transition"><i class="fa-solid fa-floppy-disk mr-1"></i><span id="observation-submit-label">儲存紀錄</span></button>
+                            <button type="button" id="observation-cancel" class="hidden rounded-xl bg-stone-100 px-4 py-3 text-sm font-bold text-stone-600">取消</button>
+                        </div>
+                    </form>
+                    <section id="observation-records" class="space-y-3">
+                        <div class="flex items-center justify-between px-1">
+                            <h4 class="font-bold text-amber-950">已儲存的紀錄</h4>
+                            <span id="observation-count" class="text-xs text-stone-500">0 筆</span>
+                        </div>
+                        <label for="observation-search" class="sr-only">搜尋觀察紀錄</label>
+                        <div class="relative">
+                            <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-stone-400 text-sm" aria-hidden="true"></i>
+                            <input id="observation-search" type="search" placeholder="搜尋植物、日期、地點或觀察描述" class="w-full rounded-xl border border-amber-900/15 bg-white py-2.5 pl-9 pr-3 text-sm outline-none focus:ring-2 focus:ring-amber-300">
+                        </div>
+                        <div id="observation-list" class="space-y-3">
+                            <p class="rounded-2xl bg-white p-4 text-sm text-stone-500 border border-amber-900/10">目前還沒有觀察紀錄，點選右上角「新的記錄」開始記錄吧！</p>
+                        </div>
+                    </section>
+                </div>
+
+                <!-- ==================== 6. 全校地圖與企劃團隊資訊視圖 (Map & Info View) ==================== -->
+                <div id="view-campus-all" class="p-5 space-y-5 hidden">
+                    <div class="bg-white p-2 rounded-3xl border border-amber-900/10 shadow-sm">
+                        <div id="campus-full-map" class="relative w-full h-[500px] sm:h-[600px] bg-stone-100 rounded-2xl border border-stone-200 overflow-hidden" aria-label="淡江大學秋冬賞樹互動地圖">
+                            <p class="p-4 text-xs text-stone-500">地圖載入中…</p>
+                        </div>
+                    </div>
+
+                </div>
+
+            </main>
+
+            <!-- ==================== 手機/平板底部導覽列 (桌機版隱藏改由頂部顯示) ==================== -->
+            <nav class="md:hidden fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur-md border-t border-amber-900/10 px-6 py-2.5 flex justify-around items-center z-30">
+                <button onclick="navigateTo('home')" id="nav-home" class="nav-btn flex flex-col items-center gap-1 text-autumn-maple transition">
+                    <i class="fa-solid fa-house text-lg"></i>
+                    <span class="text-[10px] font-bold">首頁</span>
+                </button>
+                <button onclick="navigateTo('campus-all')" id="nav-map" class="nav-btn flex flex-col items-center gap-1 text-stone-400 hover:text-amber-800 transition">
+                    <i class="fa-solid fa-location-dot text-lg"></i>
+                    <span class="text-[10px] font-bold">校園地圖</span>
+                </button>
+                <button onclick="navigateTo('detail')" id="nav-guide" class="nav-btn flex flex-col items-center gap-1 text-stone-400 hover:text-amber-800 transition">
+                    <i class="fa-solid fa-book-open text-lg"></i>
+                    <span class="text-[10px] font-bold">秋冬圖鑑</span>
+                </button>
+                <button onclick="startQuiz()" id="nav-quiz" class="nav-btn flex flex-col items-center gap-1 text-stone-400 hover:text-amber-800 transition">
+                    <i class="fa-solid fa-compass text-lg"></i>
+                    <span class="text-[10px] font-bold">生態測驗</span>
+                </button>
+                <button onclick="navigateTo('observations')" id="nav-observations" class="nav-btn flex flex-col items-center gap-1 text-stone-400 hover:text-amber-800 transition">
+                    <i class="fa-solid fa-book-open text-lg"></i>
+                    <span class="text-[10px] font-bold">觀察紀錄</span>
+                </button>
+            </nav>
+        </div>
+
+        <div id="detail-map-modal" class="fixed inset-0 z-[10070] hidden flex flex-col bg-white" role="dialog" aria-modal="true" aria-labelledby="detail-map-modal-title">
+            <div class="flex items-center justify-between gap-3 border-b border-amber-900/10 px-4 py-3">
+                <h2 id="detail-map-modal-title" class="font-bold text-amber-950">校園位置地圖</h2>
+                <button type="button" onclick="closeDetailMapModal()" aria-label="關閉放大地圖" class="w-9 h-9 shrink-0 rounded-full bg-stone-100 text-stone-600 hover:bg-stone-200 flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div id="detail-map-fullscreen" class="flex-1 min-h-0 w-full bg-stone-100" aria-label="放大的校園植物地圖"></div>
+        </div>
+
+        <div id="about-modal" class="fixed inset-0 z-[10060] bg-stone-900/60 backdrop-blur-xs hidden flex items-center justify-center p-6" role="dialog" aria-modal="true" aria-labelledby="about-modal-title" onclick="if(event.target===this) closeAboutModal()">
+            <div class="bg-white w-full max-w-md rounded-3xl p-5 shadow-2xl border border-amber-200 space-y-3">
+                <div class="flex items-center justify-between gap-3">
+                    <h2 id="about-modal-title" class="font-bold text-amber-950 flex items-center gap-2">
+                        <i class="fa-solid fa-users text-amber-700"></i> 關於《淡江大學樹木探險》專題
+                    </h2>
+                    <button type="button" onclick="closeAboutModal()" aria-label="關閉關於視窗" class="w-8 h-8 shrink-0 rounded-full bg-stone-100 text-stone-500 hover:bg-stone-200 flex items-center justify-center">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+                <p class="text-sm text-stone-600 leading-relaxed">
+                    本互動教材透過實地走訪觀察淡江大學校園內的植物分布，聚焦於秋冬季葉色轉變、開花結果與落葉休眠的生態特徵。
+                </p>
+                <div class="pt-3 border-t border-stone-100 grid grid-cols-2 gap-2 text-xs text-stone-600">
+                    <div class="bg-autumn-bg px-3 py-2 rounded-lg"><span class="font-bold text-amber-900">組長：</span>程詩蓉</div>
+                    <div class="bg-autumn-bg px-3 py-2 rounded-lg"><span class="font-bold text-amber-900">組員：</span>胡妍妮</div>
+                    <div class="bg-autumn-bg px-3 py-2 rounded-lg"><span class="font-bold text-amber-900">組員：</span>陳品浤</div>
+                    <div class="bg-autumn-bg px-3 py-2 rounded-lg"><span class="font-bold text-amber-900">組員：</span>王瀚賢</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== 彈出式秋冬差異說明字卡 (Modal) ==================== -->
+        <div id="season-modal" class="fixed inset-0 z-50 bg-stone-900/60 backdrop-blur-xs hidden flex items-center justify-center p-6 transition-opacity">
+            <div class="bg-white w-full max-w-md rounded-3xl p-6 shadow-2xl border border-amber-200 space-y-4 transform transition-all">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <span id="modal-season-badge" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-600 text-white">秋季變化特徵</span>
+                        <h4 id="modal-tree-title" class="text-xl font-bold text-stone-800 mt-2">植物觀察</h4>
+                    </div>
+                    <button onclick="closeSeasonModal()" class="w-8 h-8 rounded-full bg-stone-100 text-stone-500 hover:bg-stone-200 flex items-center justify-center">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+
+                <!-- 差異重點標籤 -->
+                <div class="grid grid-cols-2 gap-2 text-xs">
+                    <div class="bg-amber-50 p-2.5 rounded-xl border border-amber-100">
+                        <span class="text-stone-400 block text-[10px]">葉色變化</span>
+                        <span id="modal-leaf-color" class="font-bold text-amber-950">由綠轉橙紅</span>
+                    </div>
+                    <div class="bg-amber-50 p-2.5 rounded-xl border border-amber-100">
+                        <span class="text-stone-400 block text-[10px]">開花 / 結果 / 落葉</span>
+                        <span id="modal-phenology" class="font-bold text-amber-950">蒴果成熟轉黑褐</span>
+                    </div>
+                </div>
+
+                <!-- 詳細說明文字 -->
+                <div class="bg-stone-50 p-3.5 rounded-2xl border border-stone-200/70">
+                    <p id="modal-description" class="text-sm text-stone-700 leading-relaxed">
+                        詳細說明文字...
+                    </p>
+                </div>
+
+                <button onclick="closeSeasonModal()" class="w-full py-3 bg-stone-800 hover:bg-stone-900 text-white font-bold text-sm rounded-xl transition">
+                    我知道了
+                </button>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- JavaScript 檔案：地圖套件、資料與互動邏輯 -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="js/data.js"></script>
+    <script src="js/app.js"></script>
+    <script src="js/observations.js"></script>
+</body>
+</html>
