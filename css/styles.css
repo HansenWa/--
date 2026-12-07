@@ -539,9 +539,10 @@ body.modal-open {
         display: flex;
         flex-direction: column;
         min-height: 0;
-        max-width: none;
-        margin: 0;
-        padding: 8px 16px !important;
+        width: 100%;
+        max-width: none !important;
+        margin: 0 auto;
+        padding: 8px !important;
         overflow: hidden;
     }
 
@@ -561,7 +562,7 @@ body.modal-open {
         display: flex;
         flex: 1;
         min-height: 0;
-        padding: 8px !important;
+        padding: 8px 0 !important;
     }
 
     body.campus-map-active #campus-full-map {
